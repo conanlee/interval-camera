@@ -4,7 +4,7 @@
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:background="@drawable/bg_overlay"
-    android:padding="3dp">
+    android:padding="2dp">
 
     <LinearLayout
         android:layout_width="wrap_content"
@@ -12,31 +12,26 @@
         android:orientation="vertical"
         android:gravity="center_horizontal">
 
-        <TextView android:id="@+id/lensWide" style="@style/LensButton" android:text="廣" />
-        <TextView android:id="@+id/lensMain" style="@style/LensButton" android:text="1x" />
-        <TextView android:id="@+id/lensTele" style="@style/LensButton" android:text="長" />
-        <TextView android:id="@+id/lensFront" style="@style/LensButton" android:text="前" />
-
-        <ImageView android:id="@+id/btnPreview"
-            android:layout_width="40dp" android:layout_height="40dp"
-            android:padding="11dp" android:src="@drawable/ic_square"
-            android:contentDescription="預覽" />
-
-        <ImageView android:id="@+id/btnHide"
-            android:layout_width="40dp" android:layout_height="40dp"
-            android:padding="11dp" android:src="@drawable/ic_hide"
-            android:contentDescription="隱藏" />
-
-        <ImageView android:id="@+id/btnClose"
-            android:layout_width="40dp" android:layout_height="40dp"
-            android:padding="11dp" android:src="@drawable/ic_close"
-            android:contentDescription="關閉" />
+        <ImageView android:id="@+id/lensWide" style="@style/OverlayButton"
+            android:padding="7dp" android:src="@drawable/ic_lens_wide" android:contentDescription="廣角" />
+        <ImageView android:id="@+id/lensMain" style="@style/OverlayButton"
+            android:padding="7dp" android:src="@drawable/ic_lens_main" android:contentDescription="一般" />
+        <ImageView android:id="@+id/lensTele" style="@style/OverlayButton"
+            android:padding="7dp" android:src="@drawable/ic_lens_tele" android:contentDescription="長焦" />
+        <ImageView android:id="@+id/lensFront" style="@style/OverlayButton"
+            android:padding="7dp" android:src="@drawable/ic_lens_front" android:contentDescription="前鏡頭" />
+        <ImageView android:id="@+id/btnPreview" style="@style/OverlayButton"
+            android:src="@drawable/ic_square" android:contentDescription="預覽" />
+        <ImageView android:id="@+id/btnHide" style="@style/OverlayButton"
+            android:src="@drawable/ic_hide" android:contentDescription="隱藏" />
+        <ImageView android:id="@+id/btnClose" style="@style/OverlayButton"
+            android:src="@drawable/ic_close" android:contentDescription="關閉" />
     </LinearLayout>
 
     <androidx.camera.view.PreviewView
         android:id="@+id/preview"
         android:layout_width="120dp"
         android:layout_height="160dp"
-        android:layout_marginStart="3dp"
+        android:layout_marginStart="2dp"
         android:visibility="gone" />
 </LinearLayout>

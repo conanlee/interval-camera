@@ -9,10 +9,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Handler
@@ -32,7 +29,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
-import android.widget.TextView
+import android.widget.ImageView
 import android.widget.Toast
 import androidx.camera.core.Camera
 import androidx.camera.core.ImageCapture
@@ -50,7 +47,7 @@ import androidx.core.content.ContextCompat
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.LifecycleService
 import androidx.media.VolumeProviderCompat
-import java.io.OutputStream
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -61,7 +58,7 @@ import kotlin.math.abs
  * 前台服務，同時負責：
  *  1. 浮動視窗（四顆鏡頭鈕、預覽、隱藏、關閉；可拖動，靠近邊緣才吸附）
  *  2. CameraX 定時拍照（只在拍照或預覽時才開鏡頭）
- *  3. 拍照中按音量鍵停止（用 MediaSession 的遠端音量把音量鍵接過來，要實測）
+ *  3. 拍照中按音量鍵 → 整個 App 關掉（用 MediaSession 的遠端音量把音量鍵接過來，要實測）
  * foregroundServiceType="camera" 是安卓允許 App 在背景／鎖屏繼續用鏡頭的正規方式，通知常駐拿不掉。
  * 服務一定由前景畫面（MainActivity）啟動，之後隨時都能用鏡頭。
  */
@@ -120,12 +117,14 @@ class CaptureService : LifecycleService() {
     private var overlayVisible = false
     private lateinit var params: WindowManager.LayoutParams
     private lateinit var previewView: PreviewView
-    private val lensButtons = mutableMapOf<Lens, TextView>()
+    private val lensButtons = mutableMapOf<Lens, ImageView>()
 
     override fun onCreate() {
         super.onCreate()
         lens = Prefs(this).lastLens
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
+        // 清掉上次被中斷留下的暫存照片
+        cacheDir.listFiles { f -> f.name.endsWith(".jpg") }?.forEach { it.delete() }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -179,7 +178,7 @@ class CaptureService : LifecycleService() {
                 Lens.TELE to R.id.lensTele, Lens.FRONT to R.id.lensFront
             )
             for ((l, id) in ids) {
-                val b = v.findViewById<TextView>(id)
+                val b = v.findViewById<ImageView>(id)
                 lensButtons[l] = b
                 val available = Lenses.resolve(this, l) != null
                 if (!available) b.alpha = 0.3f
@@ -278,8 +277,7 @@ class CaptureService : LifecycleService() {
         if (overlay != null) {
             for ((l, b) in lensButtons) {
                 val active = running && l == lens
-                b.text = if (active) "■" else l.label
-                b.setTextColor(if (active) Color.parseColor("#4CAF50") else Color.WHITE)
+                b.setColorFilter(if (active) Color.parseColor("#4CAF50") else Color.WHITE)
             }
         }
         if (inForeground) {
@@ -342,7 +340,7 @@ class CaptureService : LifecycleService() {
         lens = newLens
         val prefs = Prefs(this)
         prefs.lastLens = newLens
-        intervalMs = prefs.intervalSec * 1000L
+        intervalMs = prefs.intervalMs
         imageCapture = ImageCapture.Builder()
             .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
             .setResolutionSelector(resolutionSelector(prefs.resolution))
@@ -412,24 +410,31 @@ class CaptureService : LifecycleService() {
         }
     }
 
+    /**
+     * 先拍到 App 自己的暫存檔，拍完存好才搬到目的地。
+     * 這樣中途停止或關掉，不會在相簿留下空的照片檔。
+     */
     private fun takeOne() {
         val capture = imageCapture ?: return
         val name = Prefs(this).prefix + "_" + timeFormat.format(Date())
-        val (options, stream) = try {
-            prepareOutput(name)
-        } catch (e: Exception) {
-            fail("存檔失敗：${e.message}"); return
-        } ?: return
+        val tmp = File(cacheDir, "$name.jpg")
+        val options = ImageCapture.OutputFileOptions.Builder(tmp).build()
 
         busy = true
         capture.takePicture(options, ioExecutor, object : ImageCapture.OnImageSavedCallback {
             override fun onImageSaved(output: ImageCapture.OutputFileResults) {
-                runCatching { stream?.close() }
-                busy = false
+                try {
+                    publish(tmp, name)
+                } catch (e: Exception) {
+                    handler.post { fail("存檔失敗：${e.message}") }
+                } finally {
+                    tmp.delete()
+                    busy = false
+                }
             }
 
             override fun onError(e: ImageCaptureException) {
-                runCatching { stream?.close() }
+                tmp.delete()
                 busy = false
                 Log.w(TAG, "capture failed", e)
                 lastError = "拍照失敗：${e.message}"
@@ -437,27 +442,37 @@ class CaptureService : LifecycleService() {
         })
     }
 
-    /** 有選資料夾就寫進那個資料夾（SAF），沒選就存到 Pictures/IntervalCam。 */
-    private fun prepareOutput(name: String): Pair<ImageCapture.OutputFileOptions, OutputStream?>? {
+    /** 把拍好的暫存檔搬到選的資料夾（SAF），沒選就存到 Pictures/IntervalCam。失敗就把建了一半的檔刪掉。 */
+    private fun publish(tmp: File, name: String) {
         val folder = Prefs(this).folderUri
-        if (folder == null) {
-            val values = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, "$name.jpg")
-                put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
-                put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/IntervalCam")
+        if (folder != null) {
+            val dir = DocumentFile.fromTreeUri(this, folder)
+            if (dir == null || !dir.canWrite()) throw IllegalStateException("無法寫入存放資料夾，請重新選擇")
+            val file = dir.createFile("image/jpeg", name)
+                ?: throw IllegalStateException("無法在資料夾建立檔案，請重新選擇資料夾")
+            try {
+                contentResolver.openOutputStream(file.uri)!!.use { out -> tmp.inputStream().use { it.copyTo(out) } }
+            } catch (e: Exception) {
+                runCatching { file.delete() }
+                throw e
             }
-            val opts = ImageCapture.OutputFileOptions.Builder(
-                contentResolver, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values
-            ).build()
-            return opts to null
+            return
         }
-        val dir = DocumentFile.fromTreeUri(this, folder)
-        if (dir == null || !dir.canWrite()) { fail("無法寫入存放資料夾，請重新選擇"); return null }
-        val file = dir.createFile("image/jpeg", name)
-        if (file == null) { fail("無法在資料夾建立檔案，請重新選擇資料夾"); return null }
-        val stream = contentResolver.openOutputStream(file.uri)
-        if (stream == null) { fail("無法寫入資料夾"); return null }
-        return ImageCapture.OutputFileOptions.Builder(stream).build() to stream
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, "$name.jpg")
+            put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/IntervalCam")
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            ?: throw IllegalStateException("無法建立照片檔")
+        try {
+            contentResolver.openOutputStream(uri)!!.use { out -> tmp.inputStream().use { it.copyTo(out) } }
+            contentResolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+        } catch (e: Exception) {
+            runCatching { contentResolver.delete(uri, null, null) }
+            throw e
+        }
     }
 
     // ---------- 音量鍵停止 ----------
@@ -489,10 +504,11 @@ class CaptureService : LifecycleService() {
         session = null
     }
 
+    /** 拍照中按音量鍵：不管從哪裡開始拍，整個 App 關掉。 */
     private fun stopByVolumeKey() {
         if (!running) return
         vibrate()
-        stopCapture()
+        stopSelf()
     }
 
     private fun vibrate() {
@@ -533,26 +549,12 @@ class CaptureService : LifecycleService() {
         super.onDestroy()
     }
 
-    // ---------- 通知：不放標題文字，用點的顏色表示狀態（白 = 待命、綠 = 拍照中） ----------
+    // ---------- 通知：不放標題文字，左邊的 App 小圖示用顏色表示狀態（白 = 待命、綠 = 拍照中；最上面狀態列安卓規定單色） ----------
 
     private fun createChannel() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, "TL", NotificationManager.IMPORTANCE_MIN)
         )
-    }
-
-    private fun dot(color: Int): Bitmap {
-        val size = 96
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val c = Canvas(bmp)
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        p.color = color
-        c.drawCircle(size / 2f, size / 2f, size * 0.22f, p)
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = 2f
-        p.color = Color.parseColor("#80808080")
-        c.drawCircle(size / 2f, size / 2f, size * 0.22f, p)
-        return bmp
     }
 
     private fun servicePI(code: Int, action: String) = PendingIntent.getService(
@@ -568,7 +570,7 @@ class CaptureService : LifecycleService() {
         )
         val b = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_dot)
-            .setLargeIcon(dot(if (running) Color.parseColor("#4CAF50") else Color.WHITE))
+            .setColor(if (running) Color.parseColor("#4CAF50") else Color.WHITE)
             .setShowWhen(false)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

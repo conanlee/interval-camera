@@ -1,10 +1,7 @@
-/* TL 設定畫面：間隔、解析度、存放資料夾、檔名開頭，以及「隱藏」「關閉」。總說明見 MainActivity.kt 頂端與 DESIGN.md。 */
+/* TL 設定畫面：間隔（下拉）、解析度（六個 4:3，依間隔提示）、存放資料夾、檔名開頭，以及「隱藏」「關閉」。總說明見 MainActivity.kt 頂端與 DESIGN.md。 */
 package com.conan.intervalcam
 
 import android.content.Intent
-import android.graphics.ImageFormat
-import android.hardware.camera2.CameraCharacteristics
-import android.hardware.camera2.CameraManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -15,7 +12,6 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
-import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -28,17 +24,15 @@ import androidx.documentfile.provider.DocumentFile
 class SettingsActivity : AppCompatActivity() {
 
     private lateinit var prefs: Prefs
-    private lateinit var intervalLabel: TextView
-    private lateinit var intervalBar: SeekBar
+    private lateinit var intervalSpinner: Spinner
     private lateinit var resolutionSpinner: Spinner
+    private lateinit var resolutionHint: TextView
     private lateinit var folderLabel: TextView
     private lateinit var folderButton: Button
     private lateinit var prefixEdit: EditText
     private lateinit var prefixExample: TextView
     private lateinit var statusLabel: TextView
 
-    /** 第一項 "" = 最高解析度，其餘是 "寬x高" */
-    private val resolutionValues = mutableListOf("")
     private val ui = Handler(Looper.getMainLooper())
 
     private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -67,26 +61,27 @@ class SettingsActivity : AppCompatActivity() {
             insets
         }
 
-        intervalLabel = findViewById(R.id.intervalLabel)
-        intervalBar = findViewById(R.id.intervalBar)
+        intervalSpinner = findViewById(R.id.intervalSpinner)
         resolutionSpinner = findViewById(R.id.resolutionSpinner)
+        resolutionHint = findViewById(R.id.resolutionHint)
         folderLabel = findViewById(R.id.folderLabel)
         folderButton = findViewById(R.id.folderButton)
         prefixEdit = findViewById(R.id.prefixEdit)
         prefixExample = findViewById(R.id.prefixExample)
         statusLabel = findViewById(R.id.statusLabel)
 
-        // 間隔 1~10 秒（SeekBar 0~9）
-        intervalBar.progress = prefs.intervalSec - 1
-        intervalLabel.text = "間隔：${prefs.intervalSec} 秒"
-        intervalBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {
-                prefs.intervalSec = p + 1
-                intervalLabel.text = "間隔：${p + 1} 秒"
+        // 間隔：下拉 0.5 / 1 / 2 / 5 / 10 秒
+        val intervalLabels = Prefs.INTERVALS.map { if (it < 1000) "0.5 秒" else "${it / 1000} 秒" }
+        intervalSpinner.adapter =
+            ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, intervalLabels)
+        intervalSpinner.setSelection(Prefs.INTERVALS.indexOf(prefs.intervalMs).coerceAtLeast(0))
+        intervalSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
+                prefs.intervalMs = Prefs.INTERVALS[pos]
+                showResolutionHint()
             }
-            override fun onStartTrackingTouch(s: SeekBar) {}
-            override fun onStopTrackingTouch(s: SeekBar) {}
-        })
+            override fun onNothingSelected(p: AdapterView<*>?) {}
+        }
 
         setupResolutions()
 
@@ -122,37 +117,36 @@ class SettingsActivity : AppCompatActivity() {
         prefixExample.text = "例：${prefs.prefix}_20261219_143005123.jpg"
     }
 
+    /** 解析度：固定六個 4:3 選項 */
     private fun setupResolutions() {
-        val labels = mutableListOf("最高解析度")
-        try {
-            val cm = getSystemService(CameraManager::class.java)
-            val backId = cm.cameraIdList.firstOrNull {
-                cm.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) ==
-                    CameraCharacteristics.LENS_FACING_BACK
-            }
-            val sizes = backId?.let {
-                cm.getCameraCharacteristics(it)
-                    .get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
-                    ?.getOutputSizes(ImageFormat.JPEG)
-            }.orEmpty()
-                .filter { it.width * it.height >= 640 * 480 }
-                .sortedByDescending { it.width * it.height }
-                .distinctBy { "${it.width}x${it.height}" }
-            for (s in sizes) {
-                resolutionValues += "${s.width}x${s.height}"
-                labels += "%d × %d（%.1f MP）".format(s.width, s.height, s.width * s.height / 1_000_000.0)
-            }
-        } catch (_: Exception) { }
-
+        val labels = Prefs.RESOLUTIONS.map {
+            val (w, h) = it.split("x").map(String::toInt)
+            "%d × %d（%.1f MP）".format(w, h, w * h / 1_000_000.0)
+        }
         resolutionSpinner.adapter =
             ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
-        resolutionSpinner.setSelection(resolutionValues.indexOf(prefs.resolution).coerceAtLeast(0))
+        resolutionSpinner.setSelection(Prefs.RESOLUTIONS.indexOf(prefs.resolution).coerceAtLeast(0))
         resolutionSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
-                prefs.resolution = resolutionValues[pos]
+                prefs.resolution = Prefs.RESOLUTIONS[pos]
+                showResolutionHint()
             }
             override fun onNothingSelected(p: AdapterView<*>?) {}
         }
+        showResolutionHint()
+    }
+
+    /** 間隔和解析度連動：依間隔建議解析度，太高就提醒可能漏拍 */
+    private fun showResolutionHint() {
+        val max = Prefs.suggestedMaxResolution(prefs.intervalMs)
+        val maxLabel = max.replace("x", " × ")
+        val tooHigh = Prefs.pixels(prefs.resolution) > Prefs.pixels(max)
+        resolutionHint.text = when {
+            tooHigh -> "⚠ 這個間隔建議用 $maxLabel 以下，目前的解析度可能來不及存，會漏拍"
+            max == Prefs.RESOLUTIONS[0] -> "這個間隔每個解析度都可以"
+            else -> "這個間隔建議用 $maxLabel 以下"
+        }
+        resolutionHint.setTextColor(if (tooHigh) 0xFFE57373.toInt() else 0xFF9E9E9E.toInt())
     }
 
     private fun showFolder() {
@@ -165,7 +159,7 @@ class SettingsActivity : AppCompatActivity() {
     private val refresh = object : Runnable {
         override fun run() {
             val on = CaptureService.running
-            intervalBar.isEnabled = !on
+            intervalSpinner.isEnabled = !on
             resolutionSpinner.isEnabled = !on
             folderButton.isEnabled = !on
             prefixEdit.isEnabled = !on

@@ -14,13 +14,13 @@
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:textSize="22sp" android:textStyle="bold" android:text="TL 設定" />
 
-        <TextView android:id="@+id/intervalLabel"
+        <TextView
             android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="24dp" android:textSize="18sp" />
+            android:layout_marginTop="24dp" android:textSize="18sp" android:text="間隔" />
 
-        <SeekBar android:id="@+id/intervalBar"
+        <Spinner android:id="@+id/intervalSpinner"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" android:max="9" />
+            android:layout_marginTop="8dp" />
 
         <TextView
             android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -29,6 +29,10 @@
         <Spinner android:id="@+id/resolutionSpinner"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="8dp" />
+
+        <TextView android:id="@+id/resolutionHint"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:textSize="13sp" />
 
         <TextView
             android:layout_width="wrap_content" android:layout_height="wrap_content"
