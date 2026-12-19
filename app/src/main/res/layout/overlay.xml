@@ -4,7 +4,7 @@
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:background="@drawable/bg_overlay"
-    android:padding="4dp">
+    android:padding="3dp">
 
     <LinearLayout
         android:layout_width="wrap_content"
@@ -12,31 +12,31 @@
         android:orientation="vertical"
         android:gravity="center_horizontal">
 
-        <ImageView android:id="@+id/btnStartStop"
-            android:layout_width="44dp" android:layout_height="44dp"
-            android:padding="10dp" android:src="@drawable/ic_play"
-            android:contentDescription="开始/停止" />
+        <TextView android:id="@+id/lensWide" style="@style/LensButton" android:text="廣" />
+        <TextView android:id="@+id/lensMain" style="@style/LensButton" android:text="1x" />
+        <TextView android:id="@+id/lensTele" style="@style/LensButton" android:text="長" />
+        <TextView android:id="@+id/lensFront" style="@style/LensButton" android:text="前" />
 
         <ImageView android:id="@+id/btnPreview"
-            android:layout_width="44dp" android:layout_height="44dp"
-            android:padding="11dp" android:src="@drawable/ic_eye"
-            android:contentDescription="预览" />
+            android:layout_width="40dp" android:layout_height="40dp"
+            android:padding="11dp" android:src="@drawable/ic_square"
+            android:contentDescription="預覽" />
 
-        <ImageView android:id="@+id/btnSettings"
-            android:layout_width="44dp" android:layout_height="44dp"
-            android:padding="11dp" android:src="@drawable/ic_tune"
-            android:contentDescription="设定" />
+        <ImageView android:id="@+id/btnHide"
+            android:layout_width="40dp" android:layout_height="40dp"
+            android:padding="11dp" android:src="@drawable/ic_hide"
+            android:contentDescription="隱藏" />
 
-        <TextView android:id="@+id/count"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textColor="#FFFFFF" android:textSize="11sp"
-            android:paddingBottom="2dp" android:visibility="gone" />
+        <ImageView android:id="@+id/btnClose"
+            android:layout_width="40dp" android:layout_height="40dp"
+            android:padding="11dp" android:src="@drawable/ic_close"
+            android:contentDescription="關閉" />
     </LinearLayout>
 
     <androidx.camera.view.PreviewView
         android:id="@+id/preview"
         android:layout_width="120dp"
         android:layout_height="160dp"
-        android:layout_marginStart="4dp"
+        android:layout_marginStart="3dp"
         android:visibility="gone" />
 </LinearLayout>

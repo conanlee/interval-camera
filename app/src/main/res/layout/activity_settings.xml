@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -10,66 +11,62 @@
         android:padding="20dp">
 
         <TextView
-            android:id="@+id/intervalLabel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textSize="18sp"
-            android:text="间隔：3 秒" />
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="22sp" android:textStyle="bold" android:text="TL 設定" />
 
-        <SeekBar
-            android:id="@+id/intervalBar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:max="9" />
+        <TextView android:id="@+id/intervalLabel"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" android:textSize="18sp" />
+
+        <SeekBar android:id="@+id/intervalBar"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:max="9" />
 
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:textSize="18sp"
-            android:text="解析度" />
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" android:textSize="18sp" android:text="解析度" />
 
-        <Spinner
-            android:id="@+id/resolutionSpinner"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+        <Spinner android:id="@+id/resolutionSpinner"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="8dp" />
 
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:textSize="18sp"
-            android:text="存放文件夹" />
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" android:textSize="18sp" android:text="存放資料夾" />
+
+        <TextView android:id="@+id/folderLabel"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:textSize="14sp" />
+
+        <Button android:id="@+id/folderButton"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:text="選擇資料夾" />
 
         <TextView
-            android:id="@+id/folderLabel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textSize="14sp" />
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" android:textSize="18sp" android:text="檔名開頭" />
 
-        <Button
-            android:id="@+id/folderButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="选择文件夹" />
+        <EditText android:id="@+id/prefixEdit"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:inputType="text" android:maxLength="30" android:singleLine="true" />
 
-        <Button
-            android:id="@+id/closeOverlayButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:text="关闭浮动视窗" />
+        <TextView android:id="@+id/prefixExample"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textSize="13sp" />
 
-        <TextView
-            android:id="@+id/statusLabel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:gravity="center"
-            android:textSize="16sp" />
+        <LinearLayout
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="32dp" android:orientation="horizontal">
+            <Button android:id="@+id/hideButton"
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="隱藏" />
+            <Button android:id="@+id/closeButton"
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:layout_marginStart="12dp" android:text="關閉" />
+        </LinearLayout>
+
+        <TextView android:id="@+id/statusLabel"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:gravity="center" android:textSize="15sp" />
     </LinearLayout>
 </ScrollView>

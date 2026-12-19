@@ -1,5 +1,5 @@
 <resources>
-    <!-- 启动用的透明画面：只负责要权限、叫出浮动视窗，然后马上关掉 -->
+    <!-- 啟動用的透明畫面：只負責要權限、叫出浮動視窗或開始拍照，然後馬上關掉 -->
     <style name="Theme.TL.Transparent" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
@@ -7,4 +7,7 @@
         <item name="android:backgroundDimEnabled">false</item>
         <item name="android:windowAnimationStyle">@null</item>
     </style>
+    <!-- 設定畫面：不用系統標題列，自己畫標題並處理系統列的內距，避免內容被遮住 -->
+    <style name="Theme.TL.Settings" parent="Theme.AppCompat.DayNight.NoActionBar" />
+    <style name="Theme.TL.Dialog" parent="Theme.AppCompat.DayNight.Dialog" />
 </resources>

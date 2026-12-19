@@ -1,19 +1,24 @@
 /*
- * TL（定时拍照）— https://github.com/conanlee/interval-camera
+ * TL（定時拍照）— https://github.com/conanlee/interval-camera
  *
- * 精神：手机后镜头按固定间隔一直拍；切到别的 App、锁屏也继续拍。
- * App 只负责「拍 + 存进手机」，上传交给用户另外的自动上传 App，所以不做压缩、不做上传。
- * 外观要低调：名字 TL、深灰底小白点图示；操作全在可拖动的浮动视窗上。
+ * 精神：手機鏡頭按固定間隔一直拍；切到別的 App、鎖屏也繼續拍。
+ * App 只負責「拍 + 存進手機」，上傳交給使用者另外的自動上傳 App，所以不壓縮、不上傳。
+ * 外觀要低調：名字 TL、透明底小白點圖示、介面全部繁體中文、哪裡都不顯示拍了幾張。
  *
- * 原则：
- *  - 点 App 图示 → 要权限（相机、通知、显示在其他应用上层）→ 叫出浮动视窗 → 这个透明画面马上关掉。
- *  - 浮动视窗三个图示按钮：开始/停止、预览（旁边展开小画面，再按收起）、设定（间隔、解析度、文件夹）。
- *  - 背景拍照只能靠前台服务（foregroundServiceType=camera）；服务必须在 App 在前景时启动，
- *    所以从这个画面启动，之后浮动视窗开着的期间服务一直在，通知栏常驻通知是系统规定，拿不掉。
- *  - 间隔 1~10 秒；按「开始时间 + n×间隔」排程，不累积误差；上一张没存完就跳过这一拍。
- *  - 文件名 IMG_yyyyMMdd_HHmmssSSS.jpg（例：IMG_20261219_143005123.jpg）。
- *  - 拍照中锁住设定。
- * 完整需求与设计见 DESIGN.md。
+ * 原則：
+ *  - 點 App 圖示 → 補齊權限（相機、通知、顯示在其他應用程式上層）→ 叫出浮動視窗 → 這個透明畫面馬上關掉。
+ *  - 浮動視窗：四顆鏡頭鈕（廣角／一般／長焦／前鏡頭，按了就用那顆開始拍，再按一次停止）、
+ *    預覽（小方塊圖示，旁邊展開小畫面）、隱藏（只收起視窗，App 繼續跑）、關閉（整個 App 停掉）。
+ *    可拖動，放開時靠近邊緣才吸附。設定鈕不放在浮動視窗，只在通知上。
+ *  - 桌面小工具：四顆鏡頭鈕，名稱放上桌面時自己取；從小工具開始拍不顯示浮動視窗。
+ *  - 拍照中按音量鍵（大聲小聲都行）就停止，靠 MediaSession 遠端音量，要實測。
+ *  - 背景拍照只能靠前台服務（foregroundServiceType=camera），且必須在 App 在前景時啟動，
+ *    所以浮動視窗和小工具都經過這個透明畫面再啟動服務。通知常駐是系統規定。
+ *  - 通知不放標題，用點的顏色表示狀態：白點待命、綠點拍照中。
+ *  - 間隔 1~10 秒；按「開始時間 + n×間隔」排程，不累積誤差；上一張沒存完就跳過這一拍。
+ *  - 檔名：開頭可自訂（預設 IMG）＋ _yyyyMMdd_HHmmssSSS.jpg，例：IMG_20261219_143005123.jpg。
+ *  - 拍照中鎖住設定。
+ * 完整需求與設計見 DESIGN.md。
  */
 package com.conan.intervalcam
 
@@ -22,24 +27,35 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 
-/** 透明的启动画面：补齐权限 → 叫出浮动视窗 → 自己关掉。 */
+/** 透明的啟動畫面：補齊權限 → 叫出浮動視窗（或小工具指定的鏡頭直接開始拍）→ 自己關掉。 */
 class MainActivity : AppCompatActivity() {
+
+    companion object {
+        const val EXTRA_WIDGET_LENS = "widget_lens"
+
+        fun widgetIntent(ctx: android.content.Context, lens: Lens) =
+            Intent(ctx, MainActivity::class.java)
+                .putExtra(EXTRA_WIDGET_LENS, lens.name)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+    }
 
     private var askedOverlay = false
     private var waiting = false
+
+    private val widgetLens: Lens?
+        get() = intent?.getStringExtra(EXTRA_WIDGET_LENS)?.let { runCatching { Lens.valueOf(it) }.getOrNull() }
 
     private val askPermissions =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
             waiting = false
             if (result[Manifest.permission.CAMERA] != true) {
-                Toast.makeText(this, "TL 需要相机权限", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "TL 需要相機權限", Toast.LENGTH_LONG).show()
                 finish()
             } else proceed()
         }
@@ -61,13 +77,19 @@ class MainActivity : AppCompatActivity() {
             askPermissions.launch(missing.toTypedArray()); return
         }
 
+        // 小工具：不需要浮動視窗，直接開始拍
+        widgetLens?.let {
+            CaptureService.startFromWidget(this, it)
+            finish(); return
+        }
+
         if (!Settings.canDrawOverlays(this)) {
             if (askedOverlay) {
-                Toast.makeText(this, "没有「显示在其他应用上层」权限，无法显示浮动视窗", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "沒有「顯示在其他應用程式上層」權限，無法顯示浮動視窗", Toast.LENGTH_LONG).show()
                 finish(); return
             }
             askedOverlay = true
-            Toast.makeText(this, "请允许 TL 显示在其他应用上层", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "請允許 TL 顯示在其他應用程式上層", Toast.LENGTH_LONG).show()
             startActivity(
                 Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
             )
