@@ -58,12 +58,11 @@
             android:text="选择文件夹" />
 
         <Button
-            android:id="@+id/startStopButton"
+            android:id="@+id/closeOverlayButton"
             android:layout_width="match_parent"
-            android:layout_height="72dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="32dp"
-            android:textSize="22sp"
-            android:text="开始拍照" />
+            android:text="关闭浮动视窗" />
 
         <TextView
             android:id="@+id/statusLabel"

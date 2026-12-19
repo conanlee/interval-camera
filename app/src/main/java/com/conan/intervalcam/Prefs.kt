@@ -21,4 +21,9 @@ class Prefs(context: Context) {
     var folderUri: Uri?
         get() = sp.getString("folder", null)?.let(Uri::parse)
         set(v) = sp.edit().putString("folder", v?.toString()).apply()
+
+    /** 浮动视窗位置（拖动后记住） */
+    val overlayX: Int get() = sp.getInt("ox", 0)
+    val overlayY: Int get() = sp.getInt("oy", 300)
+    fun saveOverlayPos(x: Int, y: Int) = sp.edit().putInt("ox", x).putInt("oy", y).apply()
 }

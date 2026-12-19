@@ -1,0 +1,10 @@
+<resources>
+    <!-- 启动用的透明画面：只负责要权限、叫出浮动视窗，然后马上关掉 -->
+    <style name="Theme.TL.Transparent" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+</resources>
