@@ -11,8 +11,8 @@ android {
         applicationId = "com.conan.intervalcam"
         minSdk = 29
         targetSdk = 35
-        versionCode = 5
-        versionName = "5.0"
+        versionCode = 6
+        versionName = "5.1"
     }
 
     // 固定的签名钥匙放在 repo 里，这样每次 CI 编出来的 APK 都能直接覆盖安装
