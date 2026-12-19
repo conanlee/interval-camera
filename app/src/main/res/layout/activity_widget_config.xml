@@ -6,7 +6,23 @@
     android:padding="20dp">
 
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:textSize="16sp" android:text="小工具名稱" />
+        android:textSize="16sp" android:text="鏡頭" />
+
+    <RadioGroup android:id="@+id/lensGroup"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp">
+        <RadioButton android:id="@+id/rWide" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="廣角" />
+        <RadioButton android:id="@+id/rMain" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="一般" />
+        <RadioButton android:id="@+id/rTele" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="長焦" />
+        <RadioButton android:id="@+id/rFront" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="前鏡頭" />
+    </RadioGroup>
+
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="16dp" android:textSize="16sp" android:text="名稱" />
 
     <EditText android:id="@+id/nameEdit"
         android:layout_width="match_parent" android:layout_height="wrap_content"

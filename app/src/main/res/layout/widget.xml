@@ -1,23 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 一個小工具 = 一顆鏡頭：符號在上、名稱在下，像一般 App 圖示 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widgetRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:gravity="center"
-    android:background="@drawable/bg_widget"
-    android:padding="6dp">
+    android:gravity="center">
+
+    <ImageView android:id="@+id/widgetIcon"
+        android:layout_width="44dp" android:layout_height="44dp"
+        android:src="@drawable/ic_lens_main" />
 
     <TextView android:id="@+id/widgetName"
         android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:textColor="#FFFFFF" android:textSize="12sp" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
-        <TextView android:id="@+id/wLensWide" style="@style/WidgetLens" android:text="廣" />
-        <TextView android:id="@+id/wLensMain" style="@style/WidgetLens" android:text="1x" />
-        <TextView android:id="@+id/wLensTele" style="@style/WidgetLens" android:text="長" />
-        <TextView android:id="@+id/wLensFront" style="@style/WidgetLens" android:text="前" />
-    </LinearLayout>
+        android:layout_marginTop="4dp"
+        android:maxLines="1" android:ellipsize="end"
+        android:textColor="#FFFFFF" android:textSize="12sp"
+        android:shadowColor="#AA000000" android:shadowRadius="3" android:shadowDy="1" />
 </LinearLayout>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 自製通知版面：一行放狀態點 + 按鈕（白點待命、綠點拍照中） -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="40dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical">
+
+    <ImageView android:id="@+id/nStatus"
+        android:layout_width="20dp" android:layout_height="20dp"
+        android:layout_marginEnd="8dp"
+        android:src="@drawable/ic_status_idle" />
+
+    <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+
+    <TextView android:id="@+id/nSettings" style="@style/NotifButton" android:text="設定" />
+    <TextView android:id="@+id/nShow" style="@style/NotifButton" android:text="顯示" />
+    <TextView android:id="@+id/nStop" style="@style/NotifButton" android:text="停止" />
+    <TextView android:id="@+id/nClose" style="@style/NotifButton" android:text="關閉" />
+</LinearLayout>

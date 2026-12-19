@@ -4,9 +4,13 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
+import android.view.View
 import android.widget.RemoteViews
 
-/** 桌面小工具：自訂名稱 + 四顆鏡頭鈕。按了經過透明畫面啟動拍照，不顯示浮動視窗。 */
+/**
+ * 桌面小工具：一個小工具只有一顆鏡頭（放上桌面時選），長得像 App 圖示——
+ * 上面是那顆鏡頭的圓圈符號，下面是自己取的名稱。按了經過透明畫面開始拍，不顯示浮動視窗。
+ */
 class WidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
@@ -20,19 +24,18 @@ class WidgetProvider : AppWidgetProvider() {
 
     companion object {
         fun update(ctx: Context, mgr: AppWidgetManager, id: Int) {
+            val prefs = Prefs(ctx)
+            val lens = prefs.widgetLens(id)
+            val name = prefs.widgetName(id)
             val rv = RemoteViews(ctx.packageName, R.layout.widget)
-            rv.setTextViewText(R.id.widgetName, Prefs(ctx).widgetName(id))
-            val buttons = mapOf(
-                Lens.WIDE to R.id.wLensWide, Lens.MAIN to R.id.wLensMain,
-                Lens.TELE to R.id.wLensTele, Lens.FRONT to R.id.wLensFront
+            rv.setImageViewResource(R.id.widgetIcon, lens.icon)
+            rv.setTextViewText(R.id.widgetName, name)
+            rv.setViewVisibility(R.id.widgetName, if (name.isEmpty()) View.GONE else View.VISIBLE)
+            val pi = PendingIntent.getActivity(
+                ctx, id, MainActivity.widgetIntent(ctx, lens),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
-            for ((lens, viewId) in buttons) {
-                val pi = PendingIntent.getActivity(
-                    ctx, id * 10 + lens.ordinal, MainActivity.widgetIntent(ctx, lens),
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-                )
-                rv.setOnClickPendingIntent(viewId, pi)
-            }
+            rv.setOnClickPendingIntent(R.id.widgetRoot, pi)
             mgr.updateAppWidget(id, rv)
         }
     }

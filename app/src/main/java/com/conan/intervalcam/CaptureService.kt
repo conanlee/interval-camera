@@ -30,6 +30,7 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.ImageView
+import android.widget.RemoteViews
 import android.widget.Toast
 import androidx.camera.core.Camera
 import androidx.camera.core.ImageCapture
@@ -549,7 +550,7 @@ class CaptureService : LifecycleService() {
         super.onDestroy()
     }
 
-    // ---------- 通知：不放標題文字，左邊的 App 小圖示用顏色表示狀態（白 = 待命、綠 = 拍照中；最上面狀態列安卓規定單色） ----------
+    // ---------- 通知 ----------
 
     private fun createChannel() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
@@ -562,25 +563,36 @@ class CaptureService : LifecycleService() {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     )
 
+    /**
+     * 自製一行的通知：狀態點（白待命／綠拍照中）+ 設定、[顯示]、[停止]、關閉。
+     * 新版 Pixel 通知最左邊直接顯示 App 圖示，不能變色，所以狀態點放在這一行。
+     */
     private fun buildNotification(): Notification {
         val settingsPI = PendingIntent.getActivity(
             this, 0,
             Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val b = NotificationCompat.Builder(this, CHANNEL)
+        val rv = RemoteViews(packageName, R.layout.notification)
+        rv.setImageViewResource(R.id.nStatus, if (running) R.drawable.ic_status_on else R.drawable.ic_status_idle)
+        rv.setOnClickPendingIntent(R.id.nSettings, settingsPI)
+        rv.setOnClickPendingIntent(R.id.nShow, servicePI(3, ACTION_SHOW))
+        rv.setOnClickPendingIntent(R.id.nStop, servicePI(1, ACTION_STOP_CAPTURE))
+        rv.setOnClickPendingIntent(R.id.nClose, servicePI(2, ACTION_CLOSE))
+        rv.setViewVisibility(R.id.nShow, if (overlayVisible) View.GONE else View.VISIBLE)
+        rv.setViewVisibility(R.id.nStop, if (running) View.VISIBLE else View.GONE)
+
+        return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_dot)
-            .setColor(if (running) Color.parseColor("#4CAF50") else Color.WHITE)
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(rv)
+            .setCustomBigContentView(rv)
             .setShowWhen(false)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .setContentIntent(settingsPI)
-            .addAction(0, "設定", settingsPI)
-        if (!overlayVisible) b.addAction(0, "顯示", servicePI(3, ACTION_SHOW))
-        if (running) b.addAction(0, "停止", servicePI(1, ACTION_STOP_CAPTURE))
-        b.addAction(0, "關閉", servicePI(2, ACTION_CLOSE))
-        return b.build()
+            .build()
     }
 }

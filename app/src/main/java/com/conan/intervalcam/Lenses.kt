@@ -11,9 +11,12 @@ import androidx.camera.core.CameraSelector
 import kotlin.math.ceil
 import kotlin.math.hypot
 
-/** 四顆鏡頭按鈕 */
-enum class Lens(val label: String, val displayName: String) {
-    WIDE("廣", "廣角"), MAIN("1x", "一般"), TELE("長", "長焦"), FRONT("前", "前鏡頭")
+/** 四顆鏡頭：符號＝後鏡頭實心圓（大廣角、中一般、小長焦），前鏡頭空心圓 */
+enum class Lens(val displayName: String, val icon: Int) {
+    WIDE("廣角", R.drawable.ic_lens_wide),
+    MAIN("一般", R.drawable.ic_lens_main),
+    TELE("長焦", R.drawable.ic_lens_tele),
+    FRONT("前鏡頭", R.drawable.ic_lens_front)
 }
 
 /** 要開哪個 cameraId，開了之後設多少倍（用倍數切到廣角／長焦的實體鏡頭） */

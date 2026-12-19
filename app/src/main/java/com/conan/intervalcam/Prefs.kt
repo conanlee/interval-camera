@@ -37,10 +37,13 @@ class Prefs(context: Context) {
     val overlayY: Int get() = sp.getInt("oy", 300)
     fun saveOverlayPos(x: Int, y: Int) = sp.edit().putInt("ox", x).putInt("oy", y).apply()
 
-    /** 每個桌面小工具自己的名稱 */
-    fun widgetName(id: Int): String = sp.getString("widget_$id", "TL") ?: "TL"
-    fun setWidgetName(id: Int, name: String) = sp.edit().putString("widget_$id", name).apply()
-    fun removeWidget(id: Int) = sp.edit().remove("widget_$id").apply()
+    /** 每個桌面小工具：一顆鏡頭 + 自己的名稱 */
+    fun widgetName(id: Int): String = sp.getString("widget_$id", "") ?: ""
+    fun widgetLens(id: Int): Lens =
+        runCatching { Lens.valueOf(sp.getString("widgetLens_$id", "MAIN")!!) }.getOrDefault(Lens.MAIN)
+    fun setWidget(id: Int, lens: Lens, name: String) =
+        sp.edit().putString("widget_$id", name).putString("widgetLens_$id", lens.name).apply()
+    fun removeWidget(id: Int) = sp.edit().remove("widget_$id").remove("widgetLens_$id").apply()
 
     companion object {
         /** 間隔選項：0.5、1、2、5、10 秒（一般拍照方式，0.5 秒是下限） */
