@@ -43,7 +43,7 @@
 - `CaptureService.kt`：前台服务，浮动视窗 + CameraX 拍照/预览、排程、存档、通知。
 - `res/layout/overlay.xml`：浮动视窗版面；`res/drawable/ic_*.xml`：图示。
 - `Prefs.kt`：间隔、解析度、文件夹、浮动视窗位置的存取。
-- `.github/workflows/build.yml`：编译 debug APK，推到 main 时发布到 Release「latest」，直接下载 `IntervalCam.apk`。
+- `.github/workflows/build.yml`：编译 debug APK，推到 main 时发布到 Release「latest」，直接下载 `TL.apk`。
 - `app/debug.keystore`：固定签名钥匙（公开的 debug key），让每次编出来的 APK 都能覆盖安装。
 
 ## 已知限制
