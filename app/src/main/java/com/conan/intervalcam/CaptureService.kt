@@ -57,9 +57,9 @@ import kotlin.math.abs
 
 /**
  * 前台服務，同時負責：
- *  1. 浮動視窗（四顆鏡頭鈕、預覽、隱藏、關閉；可拖動，靠近邊緣才吸附）
+ *  1. 浮動視窗（四顆鏡頭鈕、預覽、隱藏；可拖動，靠近邊緣才吸附；背景和圖示都淡淡的）
  *  2. CameraX 定時拍照（只在拍照或預覽時才開鏡頭）
- *  3. 拍照中按音量鍵 → 整個 App 關掉（用 MediaSession 的遠端音量把音量鍵接過來，要實測）
+ *  3. App 開著時按音量鍵 → 整個 App 關掉（用 MediaSession 的遠端音量把音量鍵接過來，要實測）
  * foregroundServiceType="camera" 是安卓允許 App 在背景／鎖屏繼續用鏡頭的正規方式，通知常駐拿不掉。
  * 服務一定由前景畫面（MainActivity）啟動，之後隨時都能用鏡頭。
  */
@@ -137,6 +137,8 @@ class CaptureService : LifecycleService() {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
             )
             inForeground = true
+            // App 開著就接管音量鍵：按大聲或小聲 → 整個 App 關掉
+            startVolumeWatch()
         }
         when (intent?.action) {
             ACTION_SHOW -> showOverlay()
@@ -191,7 +193,6 @@ class CaptureService : LifecycleService() {
             }
             v.findViewById<View>(R.id.btnPreview).setOnTouchListener(DragOrTap { togglePreview() })
             v.findViewById<View>(R.id.btnHide).setOnTouchListener(DragOrTap { hideOverlay() })
-            v.findViewById<View>(R.id.btnClose).setOnTouchListener(DragOrTap { stopSelf() })
             overlay = v
         }
         if (!overlayVisible) {
@@ -354,7 +355,6 @@ class CaptureService : LifecycleService() {
         wakeLock = (getSystemService(POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "TL::capture")
             .apply { acquire() }
-        startVolumeWatch()
 
         refreshUi()
         rebindCamera {
@@ -374,7 +374,6 @@ class CaptureService : LifecycleService() {
         imageCapture = null
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
-        stopVolumeWatch()
         if (rebind) rebindCamera()
         refreshUi()
         // 用小工具開始、沒有浮動視窗的話，停了就整個關掉
@@ -478,7 +477,7 @@ class CaptureService : LifecycleService() {
 
     // ---------- 音量鍵停止 ----------
 
-    /** 拍照期間假裝成遠端播放，系統就會把音量鍵交給這裡；大聲或小聲都算停止。 */
+    /** App 開著的期間假裝成遠端播放，系統就會把音量鍵交給這裡；大聲或小聲都算關閉。 */
     private fun startVolumeWatch() {
         stopVolumeWatch()
         try {
@@ -505,9 +504,8 @@ class CaptureService : LifecycleService() {
         session = null
     }
 
-    /** 拍照中按音量鍵：不管從哪裡開始拍，整個 App 關掉。 */
+    /** App 開著（待命、拍照中、只剩通知都一樣）按音量鍵 → 整個 App 關掉。 */
     private fun stopByVolumeKey() {
-        if (!running) return
         vibrate()
         stopSelf()
     }

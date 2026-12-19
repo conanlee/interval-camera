@@ -28,7 +28,7 @@ class WidgetProvider : AppWidgetProvider() {
             val lens = prefs.widgetLens(id)
             val name = prefs.widgetName(id)
             val rv = RemoteViews(ctx.packageName, R.layout.widget)
-            rv.setImageViewResource(R.id.widgetIcon, lens.icon)
+            rv.setImageViewResource(R.id.widgetIcon, lens.widgetIcon)
             rv.setTextViewText(R.id.widgetName, name)
             rv.setViewVisibility(R.id.widgetName, if (name.isEmpty()) View.GONE else View.VISIBLE)
             val pi = PendingIntent.getActivity(

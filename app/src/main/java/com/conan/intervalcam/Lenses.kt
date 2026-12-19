@@ -12,11 +12,11 @@ import kotlin.math.ceil
 import kotlin.math.hypot
 
 /** 四顆鏡頭：符號＝後鏡頭實心圓（大廣角、中一般、小長焦），前鏡頭空心圓 */
-enum class Lens(val displayName: String, val icon: Int) {
-    WIDE("廣角", R.drawable.ic_lens_wide),
-    MAIN("一般", R.drawable.ic_lens_main),
-    TELE("長焦", R.drawable.ic_lens_tele),
-    FRONT("前鏡頭", R.drawable.ic_lens_front)
+enum class Lens(val displayName: String, val icon: Int, val widgetIcon: Int) {
+    WIDE("廣角", R.drawable.ic_lens_wide, R.drawable.ic_w_wide),
+    MAIN("一般", R.drawable.ic_lens_main, R.drawable.ic_w_main),
+    TELE("長焦", R.drawable.ic_lens_tele, R.drawable.ic_w_tele),
+    FRONT("前鏡頭", R.drawable.ic_lens_front, R.drawable.ic_w_front)
 }
 
 /** 要開哪個 cameraId，開了之後設多少倍（用倍數切到廣角／長焦的實體鏡頭） */
