@@ -1,5 +1,7 @@
+<!-- TL 圖示：透明底，12 個白色刻度（上下左右四個較長）+ 中間小白點 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF" android:pathData="M54,54m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M55.30,32.00L55.30,23.00L52.70,23.00L52.70,32.00ZM68.13,32.13L70.63,27.80L68.37,26.50L65.87,30.83ZM77.17,42.13L81.50,39.63L80.20,37.37L75.87,39.87ZM76.00,55.30L85.00,55.30L85.00,52.70L76.00,52.70ZM75.87,68.13L80.20,70.63L81.50,68.37L77.17,65.87ZM65.87,77.17L68.37,81.50L70.63,80.20L68.13,75.87ZM52.70,76.00L52.70,85.00L55.30,85.00L55.30,76.00ZM39.87,75.87L37.37,80.20L39.63,81.50L42.13,77.17ZM30.83,65.87L26.50,68.37L27.80,70.63L32.13,68.13ZM32.00,52.70L23.00,52.70L23.00,55.30L32.00,55.30ZM32.13,39.87L27.80,37.37L26.50,39.63L30.83,42.13ZM42.13,30.83L39.63,26.50L37.37,27.80L39.87,32.13Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M54,54m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0"/>
 </vector>
