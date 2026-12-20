@@ -202,9 +202,13 @@ class CaptureService : LifecycleService() {
         refreshUi()
     }
 
-    private fun hideOverlay() {
+    private fun hideOverlay(rebind: Boolean = true) {
         if (!overlayVisible) return
-        if (preview != null) togglePreview()
+        if (preview != null) {
+            preview = null
+            previewView.visibility = View.GONE
+            if (rebind) rebindCamera()
+        }
         overlay?.let { runCatching { wm.removeView(it) } }
         overlayVisible = false
         refreshUi()
@@ -340,6 +344,8 @@ class CaptureService : LifecycleService() {
             stopCapture(rebind = false)
         }
         lens = newLens
+        // 開始拍就把浮動視窗收起來（不管從浮動視窗還是小工具開始）；要看就按通知的「顯示」
+        hideOverlay(rebind = false)
         val prefs = Prefs(this)
         prefs.lastLens = newLens
         intervalMs = prefs.intervalMs
@@ -375,9 +381,8 @@ class CaptureService : LifecycleService() {
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
         if (rebind) rebindCamera()
+        // 停止後浮動視窗維持原狀（藏著就繼續藏著），等使用者按通知的「顯示」
         refreshUi()
-        // 用小工具開始、沒有浮動視窗的話，停了就整個關掉
-        if (rebind && !overlayVisible) stopSelf()
     }
 
     private fun resolutionSelector(res: String): ResolutionSelector {
