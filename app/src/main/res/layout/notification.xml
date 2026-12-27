@@ -14,8 +14,8 @@
     <!-- 通知版面只能用系統允許的元件（不能用 View），空白用 TextView 撐開 -->
     <TextView android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
 
-    <TextView android:id="@+id/nSettings" style="@style/NotifButton" android:text="設定" />
     <TextView android:id="@+id/nShow" style="@style/NotifButton" android:text="顯示" />
+    <TextView android:id="@+id/nSettings" style="@style/NotifButton" android:text="設定" />
     <TextView android:id="@+id/nStop" style="@style/NotifButton" android:text="停止" />
     <TextView android:id="@+id/nClose" style="@style/NotifButton" android:text="關閉" />
 </LinearLayout>

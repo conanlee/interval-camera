@@ -77,6 +77,8 @@ class CaptureService : LifecycleService() {
 
         // 給設定畫面讀的狀態（同一個行程，用靜態變數）
         @Volatile var running = false; private set
+        /** 服務（App）是否開著：開著時再點 App 圖示／「TL 開啟」就整個關掉 */
+        @Volatile var alive = false; private set
         @Volatile var lastError: String? = null; private set
 
         /** 叫出浮動視窗。只能從前景畫面呼叫。 */
@@ -122,6 +124,7 @@ class CaptureService : LifecycleService() {
 
     override fun onCreate() {
         super.onCreate()
+        alive = true
         lens = Prefs(this).lastLens
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         // 清掉上次被中斷留下的暫存照片
@@ -539,6 +542,7 @@ class CaptureService : LifecycleService() {
     }
 
     override fun onDestroy() {
+        alive = false
         running = false
         handler.removeCallbacksAndMessages(null)
         stopVolumeWatch()

@@ -6,6 +6,8 @@
  * 外觀要低調：名字 TL、透明底圖示（12 個刻度 + 中間小白點）、介面全部繁體中文、哪裡都不顯示拍了幾張。
  *
  * 原則：
+ *  - App 已開著（待命或拍照中）時，點 App 圖示或「TL 開啟」小工具 → 整個 App 關掉；
+ *    浮動視窗藏起來時只能用通知的「顯示」叫回（「顯示」放在「設定」左邊）。
  *  - 點 App 圖示 → 補齊權限（相機、通知、顯示在其他應用程式上層）→ 叫出浮動視窗 → 這個透明畫面馬上關掉。
  *  - 浮動視窗：四顆鏡頭鈕用圓圈符號（實心大／中／小 = 廣角／一般／長焦，空心 = 前鏡頭；
  *    按了就用那顆開始拍、變綠，再按一次停止）、預覽（小方塊）、隱藏（只收起視窗）。沒有關閉鈕。
@@ -54,6 +56,13 @@ class MainActivity : AppCompatActivity() {
 
     private var askedOverlay = false
     private var waiting = false
+    /** App 已經開著時點 App 圖示或「TL 開啟」→ 整個關掉（鏡頭小工具不算） */
+    private var closeMode = false
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        closeMode = widgetLens == null && CaptureService.alive
+    }
 
     private val widgetLens: Lens?
         get() = intent?.getStringExtra(EXTRA_WIDGET_LENS)?.let { runCatching { Lens.valueOf(it) }.getOrNull() }
@@ -74,6 +83,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun proceed() {
         if (waiting || isFinishing) return
+        if (closeMode) {
+            CaptureService.close(this)
+            finish(); return
+        }
         val needed = mutableListOf(Manifest.permission.CAMERA)
         if (Build.VERSION.SDK_INT >= 33) needed += Manifest.permission.POST_NOTIFICATIONS
         val missing = needed.filter {
