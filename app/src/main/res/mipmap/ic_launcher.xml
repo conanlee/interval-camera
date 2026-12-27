@@ -1,5 +1,5 @@
+<!-- 不放 monochrome 層：開了「主題圖示」的 Pixel 會用單色層再套深色底，圖示就變黑底。拿掉後維持透明底。 -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/icon_bg" />
     <foreground android:drawable="@drawable/ic_launcher_fg" />
-    <monochrome android:drawable="@drawable/ic_launcher_fg" />
 </adaptive-icon>

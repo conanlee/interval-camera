@@ -345,7 +345,8 @@ class CaptureService : LifecycleService() {
         }
         lens = newLens
         // 開始拍就把浮動視窗收起來（不管從浮動視窗還是小工具開始）；要看就按通知的「顯示」
-        hideOverlay(rebind = false)
+        // 例外：預覽開著時不收，讓使用者看著畫面拍
+        if (preview == null) hideOverlay(rebind = false)
         val prefs = Prefs(this)
         prefs.lastLens = newLens
         intervalMs = prefs.intervalMs
