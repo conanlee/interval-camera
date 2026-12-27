@@ -58,6 +58,8 @@
   - **預覽開著時開始拍，浮動視窗不自動隱藏**（讓人看著畫面拍）；沒開預覽才自動隱藏。
   - 圖示在 Pixel 上出現黑底。推測是「主題圖示」用了 monochrome 層再套深色底，所以拿掉 monochrome 層，維持透明底。若還是有底，代表是桌面自己補的。
 
+- 6.4：6.3 拿掉 monochrome 後圖示仍是黑底 → 是 Pixel 桌面自己補的，App 改不了。改成**另加一個「TL 開啟」小工具**：透明底、只有 12 個刻度（上下左右四個長一點）、中間不放點，按下去等於點 App 圖示（叫出浮動視窗待命）。原本的鏡頭小工具改名「TL 鏡頭」，都保留。
+
 ## 曾經討論、放棄的方案
 - 網頁版：瀏覽器在背景一定停鏡頭，做不到。
 - 邊拍邊上傳／zip + Apps Script 上傳 Drive + 定時解壓：JPG 已壓縮，zip 沒意義，交給現成上傳 App 就好。
@@ -88,7 +90,7 @@
 - `CaptureService.kt`：前台服務：浮動視窗、CameraX 拍照／預覽、排程、存檔、音量鍵、通知。
 - `Lenses.kt`：四顆鏡頭對應到 cameraId + 倍數。
 - `SettingsActivity.kt`：設定畫面。
-- `WidgetProvider.kt`、`WidgetConfigActivity.kt`：桌面小工具與命名。
+- `WidgetProvider.kt`、`WidgetConfigActivity.kt`：鏡頭小工具與命名。`OpenWidgetProvider.kt`：開啟 App 的小工具。
 - `Prefs.kt`：設定存取。
 - `res/layout/overlay.xml`、`widget.xml`、`notification.xml`：浮動視窗、小工具、通知的版面。
 - `.github/workflows/build.yml`：編譯 debug APK，推到 main 時發布到 Release「latest」，直接下載 `TL.apk`。
